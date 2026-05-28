@@ -1,15 +1,16 @@
-# Runs in GitHub's cloud — your Mac can be off.
-# Default: once per day at 01:00 UTC (= 08:00 Vietnam / UTC+7).
-# Each run: random 5–10 survey submissions back-to-back (~15–45 min total).
+# Runs in GitHub's cloud (Mac can be off).
 #
-# Setup: push this repo to GitHub. Actions must be enabled on the repo.
-# Manual test: Actions → Qualtrics scheduled fill → Run workflow
+# Fires every hour 11:00–20:00 Vietnam (ICT). Each day picks ONE random hour
+# in that window; only that hour runs 5–10 survey submissions.
+#
+# Manual run: Actions → Run workflow (runs immediately, any time).
 
 name: Qualtrics scheduled fill
 
 on:
   schedule:
-    - cron: "0 1 * * *"
+    # 04:00–13:00 UTC = 11:00–20:00 ICT (UTC+7)
+    - cron: "0 4-13 * * *"
   workflow_dispatch:
 
 jobs:
@@ -19,18 +20,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Random hour gate (11:00–20:00 ICT)
+        id: gate
+        if: github.event_name == 'schedule'
+        run: |
+          chmod +x scripts/github-hour-gate.sh
+          if scripts/github-hour-gate.sh; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-node@v4
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         with:
           node-version: "20"
           cache: npm
 
       - name: Install dependencies
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         run: npm ci
 
       - name: Install Playwright Chromium
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         run: npx playwright install chromium --with-deps
 
       - name: Run daily batch (5–10 random submissions)
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         env:
           END_DATE: "2026-06-15"
           MIN_RUNS: "5"

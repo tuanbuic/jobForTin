@@ -54,7 +54,7 @@ RUNS=5 npm run fill
 | | Mac (launchd) | GitHub Actions |
 |--|---------------|----------------|
 | Mac must be on | Yes (~8:00–22:00) | No |
-| Runs spread through the day | Yes (random times) | No — all 5–10 runs in one batch (~8:00 AM) |
+| Time of day | Random 5–10 slots 8:00–22:00 | **One random hour 11:00–20:00 ICT**, then 5–10 submissions |
 | Stops after 15 Jun 2026 | Auto | Auto (`END_DATE` in workflow) |
 
 ### Setup (one time)
@@ -80,7 +80,9 @@ launchctl unload ~/Library/LaunchAgents/com.qualtrics-fill.plist
 
 4. Test in the cloud: **Actions** tab → **Qualtrics scheduled fill** → **Run workflow**.
 
-Runs automatically every day at **08:00 Vietnam time** (01:00 UTC). Edit `.github/workflows/qualtrics-scheduled.yml` → `cron` to change the time.
+Runs automatically **once per day** at a **random hour between 11:00 and 20:00** (Vietnam / `Asia/Ho_Chi_Minh`). GitHub checks every hour in that window; only the chosen hour runs the 5–10 submissions.
+
+Edit `scripts/github-hour-gate.sh` (`MIN_HOUR` / `MAX_HOUR`) or workflow `cron` to change the window.
 
 ### Other cloud options
 
