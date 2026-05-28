@@ -1,0 +1,19 @@
+{
+  "name": "qualtrics-playwright-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fill": "node scripts/qualtrics-fill.js",
+    "fill:dry": "DRY_RUN=1 node scripts/qualtrics-fill.js",
+    "fill:headed": "HEADLESS=0 node scripts/qualtrics-fill.js",
+    "fill:headed:dry": "HEADLESS=0 DRY_RUN=1 node scripts/qualtrics-fill.js",
+    "schedule:once": "bash scripts/scheduled-run.sh",
+    "schedule:daily": "bash scripts/scheduled-daily.sh",
+    "schedule:test": "SCHEDULE_TEST=1 MIN_RUNS=2 MAX_RUNS=3 bash scripts/scheduled-daily.sh",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "playwright": "^1.52.0"
+  }
+}

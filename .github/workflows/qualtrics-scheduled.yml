@@ -1,0 +1,38 @@
+# Runs in GitHub's cloud — your Mac can be off.
+# Default: once per day at 01:00 UTC (= 08:00 Vietnam / UTC+7).
+# Each run: random 5–10 survey submissions back-to-back (~15–45 min total).
+#
+# Setup: push this repo to GitHub. Actions must be enabled on the repo.
+# Manual test: Actions → Qualtrics scheduled fill → Run workflow
+
+name: Qualtrics scheduled fill
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Run daily batch (5–10 random submissions)
+        env:
+          END_DATE: "2026-06-15"
+          MIN_RUNS: "5"
+          MAX_RUNS: "10"
+        run: bash scripts/cloud-daily.sh

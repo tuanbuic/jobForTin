@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.qualtrics-fill</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/tuanbui/Documents/Code/research/scripts/scheduled-daily.sh</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/tuanbui/Documents/Code/research</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>END_DATE</key>
+    <string>2026-06-15</string>
+    <key>MIN_RUNS</key>
+    <string>5</string>
+    <key>MAX_RUNS</key>
+    <string>10</string>
+    <key>DAY_START_HOUR</key>
+    <string>8</string>
+    <key>DAY_END_HOUR</key>
+    <string>22</string>
+  </dict>
+  <!-- Once each morning: script picks 5–10 random times until 22:00 -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>8</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/tuanbui/Documents/Code/research/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/tuanbui/Documents/Code/research/logs/launchd.err.log</string>
+</dict>
+</plist>
