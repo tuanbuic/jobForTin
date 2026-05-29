@@ -55,6 +55,8 @@ jobs:
           END_DATE: "2026-06-15"
           MIN_RUNS: "5"
           MAX_RUNS: "10"
+          MIN_WAIT_MIN: "1"
+          MAX_WAIT_MIN: "10"
         run: bash scripts/cloud-daily.sh
 
       - name: Mark today complete (skip 20:00 catch-up)

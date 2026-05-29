@@ -46,6 +46,8 @@ RUNS=5 npm run fill
 | `HEADLESS`| `1`     | `0` = show browser                   |
 | `SLOW_MS` | `200`   | Delay between actions                |
 | `MAX_PAGES` | `30`  | Safety limit per run                 |
+| `MIN_WAIT_MIN` | `1` | Random pause between runs (minutes) |
+| `MAX_WAIT_MIN` | `10` | Random pause between runs (minutes) |
 
 ## Run without your Mac (GitHub Actions)
 

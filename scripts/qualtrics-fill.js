@@ -16,6 +16,8 @@
  *   HEADLESS     — "0" to show browser (default: 1)
  *   SLOW_MS      — pause between actions in ms (default: 200)
  *   MAX_PAGES    — safety cap per run (default: 30)
+ *   MIN_WAIT_MIN — minutes between runs (default: 1)
+ *   MAX_WAIT_MIN — minutes between runs (default: 10)
  */
 
 import { chromium } from "playwright";
@@ -30,8 +32,17 @@ const LOG_CHOICES = (process.env.LOG_CHOICES ?? "1") !== "0";
 const HEADLESS = (process.env.HEADLESS ?? "1") !== "0";
 const SLOW_MS = Number(process.env.SLOW_MS ?? 200);
 const MAX_PAGES = Number(process.env.MAX_PAGES ?? 30);
+const MIN_WAIT_MIN = Number(process.env.MIN_WAIT_MIN ?? 1);
+const MAX_WAIT_MIN = Number(process.env.MAX_WAIT_MIN ?? 10);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function randomWaitMinutes() {
+  const min = Math.min(MIN_WAIT_MIN, MAX_WAIT_MIN);
+  const max = Math.max(MIN_WAIT_MIN, MAX_WAIT_MIN);
+  const span = max - min + 1;
+  return min + Math.floor(Math.random() * span);
+}
 
 /**
  * Pick exactly one random answer per Qualtrics question on the current page.
@@ -313,7 +324,7 @@ async function runOnce(browser, runIndex) {
 }
 
 console.log(
-  `Config: RUNS=${RUNS} DRY_RUN=${DRY_RUN} HEADLESS=${HEADLESS} SLOW_MS=${SLOW_MS}`
+  `Config: RUNS=${RUNS} DRY_RUN=${DRY_RUN} HEADLESS=${HEADLESS} SLOW_MS=${SLOW_MS} WAIT=${MIN_WAIT_MIN}-${MAX_WAIT_MIN}min between runs`
 );
 if (DRY_RUN) {
   console.log("DRY_RUN is ON — final Submit will not be clicked.");
@@ -324,6 +335,13 @@ const browser = await chromium.launch({ headless: HEADLESS });
 try {
   for (let i = 1; i <= RUNS; i++) {
     await runOnce(browser, i);
+    if (i < RUNS) {
+      const waitMin = randomWaitMinutes();
+      console.log(
+        `Waiting ${waitMin} minute(s) before run ${i + 1}/${RUNS}…`
+      );
+      await sleep(waitMin * 60 * 1000);
+    }
   }
 } finally {
   await browser.close();
