@@ -1,54 +1,67 @@
-# Runs in GitHub's cloud (Mac can be off).
+# Reliable daily run (Mac can be off):
+#   • 11:00 ICT — workflow starts, sleeps a random time, then runs 5–10 submissions
+#   • Random start is between 11:00 and 20:00 ICT (same logic as before, no hourly cron)
+#   • 20:00 catch-up workflow runs only if this job did not finish today
 #
-# Fires every hour 11:00–20:00 Vietnam (ICT). Each day picks ONE random hour
-# in that window; only that hour runs 5–10 survey submissions.
-#
-# Manual run: Actions → Run workflow (runs immediately, any time).
+# Manual: Actions → Qualtrics scheduled fill → Run workflow (no wait)
 
 name: Qualtrics scheduled fill
 
 on:
   schedule:
-    # 04:00–13:00 UTC = 11:00–20:00 ICT (UTC+7)
-    - cron: "0 4-13 * * *"
+    # 04:00 UTC = 11:00 Vietnam (ICT)
+    - cron: "0 4 * * *"
   workflow_dispatch:
 
 jobs:
   fill:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
-      - name: Random hour gate (11:00–20:00 ICT)
-        id: gate
+      - name: ICT date key
+        id: day
+        run: echo "cache_key=qualtrics-batch-$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Wait until today's random time (11:00–20:00 ICT)
         if: github.event_name == 'schedule'
         run: |
-          chmod +x scripts/github-hour-gate.sh
-          if scripts/github-hour-gate.sh; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
+          chmod +x scripts/github-wait-random.sh
+          scripts/github-wait-random.sh
+
+      - name: Skip if campaign ended
+        run: |
+          END_DATE="2026-06-15"
+          TODAY="$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)"
+          if [[ "$TODAY" > "$END_DATE" ]]; then
+            echo "Past END_DATE ($END_DATE). Exiting."
+            exit 0
           fi
 
       - uses: actions/setup-node@v4
-        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         with:
           node-version: "20"
           cache: npm
 
       - name: Install dependencies
-        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         run: npm ci
 
       - name: Install Playwright Chromium
-        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         run: npx playwright install chromium --with-deps
 
       - name: Run daily batch (5–10 random submissions)
-        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.run == 'true'
         env:
           END_DATE: "2026-06-15"
           MIN_RUNS: "5"
           MAX_RUNS: "10"
         run: bash scripts/cloud-daily.sh
+
+      - name: Mark today complete (skip 20:00 catch-up)
+        run: mkdir -p /tmp/qualtrics-batch-done && touch /tmp/qualtrics-batch-done/ran
+
+      - name: Save daily cache
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/qualtrics-batch-done
+          key: ${{ steps.day.outputs.cache_key }}

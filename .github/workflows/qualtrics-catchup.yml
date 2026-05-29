@@ -1,0 +1,67 @@
+# Safety net: 20:00 ICT daily. Runs the batch if the random-hour job did not run today.
+# (GitHub scheduled cron is often delayed 15–60+ minutes or can miss a slot.)
+
+name: Qualtrics end-of-day catch-up
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  catchup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ICT date key
+        id: day
+        run: |
+          KEY="qualtrics-batch-$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)"
+          echo "cache_key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "Cache key: $KEY"
+
+      - name: Already ran today?
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/qualtrics-batch-done
+          key: ${{ steps.day.outputs.cache_key }}
+
+      - name: Skip — batch already completed today
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: echo "Batch already ran today (random hour succeeded). Nothing to do."
+
+      - uses: actions/setup-node@v4
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: npx playwright install chromium --with-deps
+
+      - name: Catch-up batch (5–10 submissions)
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          END_DATE: "2026-06-15"
+          MIN_RUNS: "5"
+          MAX_RUNS: "10"
+        run: bash scripts/cloud-daily.sh
+
+      - name: Mark today complete
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: mkdir -p /tmp/qualtrics-batch-done && touch /tmp/qualtrics-batch-done/ran
+
+      - name: Save cache
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/qualtrics-batch-done
+          key: ${{ steps.day.outputs.cache_key }}

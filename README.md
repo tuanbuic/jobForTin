@@ -80,9 +80,11 @@ launchctl unload ~/Library/LaunchAgents/com.qualtrics-fill.plist
 
 4. Test in the cloud: **Actions** tab → **Qualtrics scheduled fill** → **Run workflow**.
 
-Runs automatically **once per day** at a **random hour between 11:00 and 20:00** (Vietnam / `Asia/Ho_Chi_Minh`). GitHub checks every hour in that window; only the chosen hour runs the 5–10 submissions.
+Runs **once per day** starting ~**11:00 ICT** (GitHub may start late). The job **sleeps until a random time 11:00–20:00**, then runs 5–10 submissions. **20:00 catch-up** runs if today’s batch did not finish.
 
-Edit `scripts/github-hour-gate.sh` (`MIN_HOUR` / `MAX_HOUR`) or workflow `cron` to change the window.
+**Why you only saw “skip” before:** The old hourly design expected a **second** GitHub run at 13:00 — GitHub often **never queues** those extra hourly jobs. The new design uses **one job** that waits inside the workflow until the random time.
+
+Edit `scripts/github-hour-gate.sh` (`MIN_HOUR` / `MAX_HOUR`) to change the window.
 
 ### Other cloud options
 
